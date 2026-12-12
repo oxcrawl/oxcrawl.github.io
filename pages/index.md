@@ -17,7 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/oxcrawl/core/v0.0.1/scripts/install
 iex "& { $(irm https://raw.githubusercontent.com/oxcrawl/core/v0.0.1/scripts/install-local.ps1) } --client cursor"
 ```
 
-The scripts in the repository are [scripts/install-local.sh](scripts/install-local.sh) and [scripts/install-local.ps1](scripts/install-local.ps1). Archives are built by [scripts/package-oxcrawl-local.sh](scripts/package-oxcrawl-local.sh) and named `oxcrawl-local-<version>-<os>-<arch>.tar.gz`. The `0.0.1` set is `linux-x86_64`, `darwin-x86_64`, `darwin-aarch64`, `windows-x86_64`, and `windows-aarch64`. Windows archives contain `oxcrawl-local.exe`.
+The scripts in the repository are [scripts/install-local.sh](../scripts/install-local.sh) and [scripts/install-local.ps1](../scripts/install-local.ps1). Archives are built by [scripts/package-oxcrawl-local.sh](../scripts/package-oxcrawl-local.sh) and named `oxcrawl-local-<version>-<os>-<arch>.tar.gz`. The `0.0.1` set is `linux-x86_64`, `darwin-x86_64`, `darwin-aarch64`, `windows-x86_64`, and `windows-aarch64`. Windows archives contain `oxcrawl-local.exe`.
 
 `oxcrawl-local fetch URL` prints Markdown. `oxcrawl-local fetch --json URL` prints a JSON array of one page. Several URLs in one command run together and print a JSON array. On Unix the first fetch starts a background crawler and later commands reuse it until it has been idle for 10 minutes. `oxcrawl-local status` prints the version, socket, pid, and I/O backend. `oxcrawl-local stop` stops that crawler. With no arguments the binary speaks MCP on stdio. Client snippets are in [MCP clients](mcp-clients.md).
 
