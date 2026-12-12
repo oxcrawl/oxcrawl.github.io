@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebuilding the native Core executable · oxcrawl</title>
+  <meta name="description" content="Documentation for the oxcrawl open-source crawler. Local and LAN installs.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="layout">
+    <nav class="nav" aria-label="Documentation"><a class="brand" href="/">oxcrawl</a>
+<p class="site">Documentation</p>
+<h2>Use</h2><ul><li><a href="/">Install</a></li><li><a href="/lan/">LAN</a></li><li><a href="/architecture/">Architecture</a></li><li><a href="/mcp-clients/">MCP clients</a></li></ul>
+<h2>Project</h2><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/">Security</a></li><li><a href="/governance/">Governance</a></li><li><a href="/code-of-conduct/">Code of conduct</a></li><li><a href="/maintainers/">Maintainers</a></li><li><a href="/adopters/">Adopters</a></li><li><a href="/roadmap/">Roadmap</a></li><li><a href="/cncf/">CNCF draft</a></li></ul>
+<h2>Reference</h2><ul><li><a href="/crawling-semantics/">Crawling semantics</a></li><li><a href="/content-quality/">Content quality</a></li><li><a href="/rendered-text/">Rendered text</a></li><li><a href="/request-signing/">Request signing</a></li><li><a href="/io-migration/">I/O migration</a></li><li><a href="/local-admit-rpc/">Local admit RPC</a></li><li><a href="/native-source/" aria-current="page">Native source</a></li><li><a href="/crawler-policy/">Crawler policy</a></li></ul></nav>
+    <main class="content" id="content">
+      <article>
+<h1 id="rebuilding-the-native-core-executable">Rebuilding the native Core executable</h1>
+<p>The native Worker bundle includes <code>core-source.tar.gz</code>. The archive contains
+the committed build inputs, the matching <code>Cargo.lock</code>, and the Rust
+dependencies at the versions in that lockfile. The <code>commit</code> file identifies
+the source revision. Verify the bundle's <code>SHA256SUMS</code> before extracting it.
+The bundle verification command below also checks that the archive contains
+the same commit, lockfile, project license, and third-party notices as the
+files alongside the executable.</p>
+<p>On Linux, preinstall the Rust toolchain from <code>rust-toolchain.toml</code>, a C/C++
+toolchain, CMake, Make, pkg-config, and libclang. Use the architecture and
+Ubuntu release recorded in the bundle's <code>build-info.txt</code> when targeting the
+same runtime ABI. With the build tools available, Cargo uses the included
+<code>.cargo/config.toml</code> and <code>vendor/</code> directory to build offline.</p>
+<pre><code class="language-sh">tar -xzf core-source.tar.gz
+cd core-source
+cargo build --frozen --release -p oxcrawl-cli
+target/release/oxcrawl-worker --help
+</code></pre>
+<p>A matching source revision and lockfile identify the build inputs. Compiler,
+system library, and linker differences can change the output bytes. This
+archive covers the Core executable and its Cargo dependencies. Runtime
+Ubuntu packages and Chromium use their own upstream source distributions.</p>
+<p>To create the archive from a Git checkout, run
+<code>bash scripts/package-native-source.sh "$(git rev-parse HEAD)" ./core-source.tar.gz</code>.
+Cargo may download the locked dependencies during packaging. The script
+validates that the archived source resolves offline with an empty Cargo cache.</p>
+<h2 id="verify-a-bundle-build-locally">Verify a bundle build locally</h2>
+<p>Use this from the same Git checkout that produced the source archive. The
+first command prepares the compiler image using the network. The rebuild
+uses a read-only source tree and an empty Cargo cache in a container with
+networking disabled.</p>
+<pre><code class="language-sh">docker build --platform linux/amd64 --target toolchain -t core-native-toolchain .
+bash scripts/build-native-from-source.sh ./core-source.tar.gz ./core-native core-native-toolchain
+python3 scripts/native-bundle.py verify ./core-native &quot;$(git rev-parse HEAD)&quot;
+</code></pre>
+<p>The <strong>Verify native bundle</strong> workflow runs this build and verification on a
+GitHub-hosted runner. It uses the rebuilt executable to check the Worker
+and Browser image builds and their Ubuntu package inventories.</p>
+      </article>
+      <footer class="site">
+        <p>Apache-2.0. Source and releases are in <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. This site is the project documentation. The hosted product at oxcrawl.com is separate.</p>
+      </footer>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAN deployment · oxcrawl</title>
+  <meta name="description" content="Documentation for the oxcrawl open-source crawler. Local and LAN installs.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="layout">
+    <nav class="nav" aria-label="Documentation"><a class="brand" href="/">oxcrawl</a>
+<p class="site">Documentation</p>
+<h2>Use</h2><ul><li><a href="/">Install</a></li><li><a href="/lan/" aria-current="page">LAN</a></li><li><a href="/architecture/">Architecture</a></li><li><a href="/mcp-clients/">MCP clients</a></li></ul>
+<h2>Project</h2><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/">Security</a></li><li><a href="/governance/">Governance</a></li><li><a href="/code-of-conduct/">Code of conduct</a></li><li><a href="/maintainers/">Maintainers</a></li><li><a href="/adopters/">Adopters</a></li><li><a href="/roadmap/">Roadmap</a></li><li><a href="/cncf/">CNCF draft</a></li></ul>
+<h2>Reference</h2><ul><li><a href="/crawling-semantics/">Crawling semantics</a></li><li><a href="/content-quality/">Content quality</a></li><li><a href="/rendered-text/">Rendered text</a></li><li><a href="/request-signing/">Request signing</a></li><li><a href="/io-migration/">I/O migration</a></li><li><a href="/local-admit-rpc/">Local admit RPC</a></li><li><a href="/native-source/">Native source</a></li><li><a href="/crawler-policy/">Crawler policy</a></li></ul></nav>
+    <main class="content" id="content">
+      <article>
+<h1 id="lan-deployment">LAN deployment</h1>
+<p>LAN oxcrawl is <code>oxcrawl-local</code> listening on <code>/mcp</code>. The image is <code>ghcr.io/oxcrawl/oxcrawl-local:0.0.1</code>. It includes Chromium, so <code>fetch_mode=browser</code> works. The process has no account, no object storage, no TiKV, no request signing, no per-host rate, and no robots.txt check.</p>
+<p>The container runs <code>oxcrawl-local --listen 0.0.0.0:8765</code> and writes its socket, pid, and browser profile under <code>/var/lib/oxcrawl</code>. Mount a volume there. A non-loopback listen address requires <code>OXCRAWL_LOCAL_TOKEN</code>. That value is a shared secret for the process, not an account. Send it as <code>Authorization: Bearer &lt;token&gt;</code> or <code>x-oxcrawl-local-token: &lt;token&gt;</code>.</p>
+<p>Tools are <code>fetch_page</code>, <code>fetch_pages</code>, and <code>crawl_site</code>. <code>fetch_page</code> and <code>fetch_pages</code> do not follow links. <code>crawl_site</code> follows same-host links and <code>sitemap.xml</code> from one URL. Point an MCP client at <code>http://&lt;host&gt;:8765/mcp</code>.</p>
+<h2 id="docker-run">docker run</h2>
+<pre><code class="language-bash">docker run --rm -p 8765:8765 \
+  -e OXCRAWL_LOCAL_TOKEN=local-secret \
+  -v oxcrawl-local:/var/lib/oxcrawl \
+  --shm-size=1g --memory=3g \
+  ghcr.io/oxcrawl/oxcrawl-local:0.0.1
+</code></pre>
+<p><code>--shm-size</code> and <code>--memory</code> match the Helm chart: 1Gi of shared memory and a 3Gi memory limit, enough for one Chromium process. The container does not need extra privileges. The named volume holds <code>/var/lib/oxcrawl</code>.</p>
+<h2 id="docker-compose">Docker Compose</h2>
+<p><a href="https://github.com/oxcrawl/core/blob/main/deploy/local/compose.yaml">deploy/local/compose.yaml</a> pulls the same image, publishes port 8765, and mounts a local volume. Compose refuses to start when <code>OXCRAWL_LOCAL_TOKEN</code> is unset.</p>
+<pre><code class="language-bash">OXCRAWL_LOCAL_TOKEN=local-secret docker compose -f deploy/local/compose.yaml up
+</code></pre>
+<h2 id="helm">Helm</h2>
+<p>The chart is <a href="https://github.com/oxcrawl/core/blob/main/deploy/charts/oxcrawl-local">deploy/charts/oxcrawl-local</a>. It runs one replica, a ClusterIP Service, the shared secret, and a volume at <code>/var/lib/oxcrawl</code>.</p>
+<pre><code class="language-bash">helm install lan deploy/charts/oxcrawl-local --set token=local-secret
+</code></pre>
+<p>Set <code>existingSecret</code> instead of <code>token</code> when the secret already exists. The chart does not install an ingress authenticator, an autoscaler, or TiKV.</p>
+<h2 id="build-the-image">Build the image</h2>
+<p>From the repository root, this builds the same binary and Chromium image that the release publishes:</p>
+<pre><code class="language-bash">docker build -f Dockerfile.local -t oxcrawl-local:0.0.1 .
+</code></pre>
+      </article>
+      <footer class="site">
+        <p>Apache-2.0. Source and releases are in <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. This site is the project documentation. The hosted product at oxcrawl.com is separate.</p>
+      </footer>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+  </script>
+</body>
+</html>

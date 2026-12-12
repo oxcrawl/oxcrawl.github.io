@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Same-host Gateway → Admit RPC · oxcrawl</title>
+  <meta name="description" content="Documentation for the oxcrawl open-source crawler. Local and LAN installs.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="layout">
+    <nav class="nav" aria-label="Documentation"><a class="brand" href="/">oxcrawl</a>
+<p class="site">Documentation</p>
+<h2>Use</h2><ul><li><a href="/">Install</a></li><li><a href="/lan/">LAN</a></li><li><a href="/architecture/">Architecture</a></li><li><a href="/mcp-clients/">MCP clients</a></li></ul>
+<h2>Project</h2><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/">Security</a></li><li><a href="/governance/">Governance</a></li><li><a href="/code-of-conduct/">Code of conduct</a></li><li><a href="/maintainers/">Maintainers</a></li><li><a href="/adopters/">Adopters</a></li><li><a href="/roadmap/">Roadmap</a></li><li><a href="/cncf/">CNCF draft</a></li></ul>
+<h2>Reference</h2><ul><li><a href="/crawling-semantics/">Crawling semantics</a></li><li><a href="/content-quality/">Content quality</a></li><li><a href="/rendered-text/">Rendered text</a></li><li><a href="/request-signing/">Request signing</a></li><li><a href="/io-migration/">I/O migration</a></li><li><a href="/local-admit-rpc/" aria-current="page">Local admit RPC</a></li><li><a href="/native-source/">Native source</a></li><li><a href="/crawler-policy/">Crawler policy</a></li></ul></nav>
+    <main class="content" id="content">
+      <article>
+<h1 id="same-host-gateway-admit-rpc">Same-host Gateway → Admit RPC</h1>
+<p>The optional native transport handles single-page submissions, page result reads, and
+crawl event subscriptions. Gateway and Admit both use <code>io_uring</code> for Unix stream
+socket payload I/O. Existing Gateway and Admit routes remain available for regional
+clients and for operations outside this transport.</p>
+<h2 id="staging-configuration">Staging configuration</h2>
+<p>Set <code>OXCRAWL_ADMIT_RPC_SOCKET</code> on each staged Admit to an absolute socket path.
+Set <code>OXCRAWL_ADMIT_RPC_DIRECTORY</code> on the staged Gateway to the parent directory.
+The existing Admit selector maps <code>blue</code> and <code>green</code> to <code>admit-blue.sock</code> and
+<code>admit-green.sock</code>. The configured worker token must be nonempty on both sides.
+A native slot with RPC enabled returns an error when the socket cannot be reached.
+The selector's <code>ecs</code> value explicitly selects the existing regional endpoint.</p>
+<p>Use a service-managed directory accessible to both identities, outside their
+private temporary directories. For example, use a directory owned by Admit
+with the Gateway group and mode <code>2750</code>, and launch Admit with umask <code>0007</code>.
+Only Admit and trusted administrators should be able to create or replace
+socket paths. The launcher owns cleanup of a stopped slot's socket before
+restarting it. Use separate paths for concurrently running slots.</p>
+<p>For native systemd slots, provision a persistent <code>oxcrawl-admit-rpc</code> system
+user and group with the same name. A tmpfiles entry gives the directory a
+lifetime independent of both slots:</p>
+<pre><code class="language-text">d /run/oxcrawl-admit-rpc 2750 oxcrawl-admit-rpc oxcrawl-admit-rpc -
+</code></pre>
+<p>On a same-host installation, add this drop-in to
+<code>oxcrawl-native-admit@.service</code>. The supported instances are <code>admit-blue</code>
+and <code>admit-green</code>. systemd runs the pre-start command after the prior
+instance has stopped. It only removes the stale path for the selected
+instance.</p>
+<pre><code class="language-ini">[Service]
+DynamicUser=no
+User=oxcrawl-admit-rpc
+Group=oxcrawl-admit-rpc
+UMask=0007
+Environment=OXCRAWL_ADMIT_RPC_SOCKET=/run/oxcrawl-admit-rpc/%i.sock
+ExecStartPre=/usr/bin/rm -f -- /run/oxcrawl-admit-rpc/%i.sock
+</code></pre>
+<p>Add this drop-in to <code>oxcrawl-native-gateway@.service</code>:</p>
+<pre><code class="language-ini">[Service]
+SupplementaryGroups=oxcrawl-admit-rpc
+Environment=OXCRAWL_ADMIT_RPC_DIRECTORY=/run/oxcrawl-admit-rpc
+</code></pre>
+<p>Both slots still need the existing worker token and selector configuration.
+Verify socket write access and parent directory traversal from the running
+Gateway identity. Run the blue and green units together during the rehearsal
+and verify that restarting either Admit leaves the other socket usable.</p>
+<h2 id="protocol">Protocol</h2>
+<p>Each connection carries one request and one or more responses. The 10-byte
+header contains <code>OXRP</code>, one version byte (currently <code>1</code>), one opcode or
+response kind byte, and a big-endian 32-bit payload length. Payloads use JSON
+to preserve existing request, result and diagnostic representations.</p>
+<p>Requests carry <code>token</code>, optional <code>source_policy</code>, and <code>body</code>. Operations are
+<code>1</code> fetch, <code>2</code> submit single page, <code>3</code> await page, <code>4</code> subscribe from a sequence
+cursor, <code>5</code> read subscription ownership, <code>6</code> read the stored single page,
+<code>7</code> verify approved-source admission, and <code>8</code> forward the prefetch hint.
+Responses use <code>1</code> for data, <code>2</code> for an error, and <code>3</code> for subscription
+renewal. A terminal event batch has <code>terminal: true</code>. Subscriptions renew
+from the last delivered cursor. Event batches are read from the regional
+durable store by Admit.</p>
+<p>The Gateway uses separate bounded ring pools for calls and subscriptions.
+The socket receiver validates frame lengths before allocating. The current
+maximum request and response frame sizes are 256 KiB and 64 MiB respectively.</p>
+<h2 id="fixture">Fixture</h2>
+<p>Compile the Gateway library tests and supply the test binary's absolute path as
+<code>OXCRAWL_TEST_RPC_GATEWAY_BIN</code> when running Core's
+<code>local_rpc::tests::reads_durable_page_and_replays_events_over_uds</code> test with a
+disposable PostgreSQL fixture. This exercises the actual Gateway client against the
+Admit RPC handlers with a stored page and a resumed event cursor, selecting blue, then green, then blue again.</p>
+<p>Set <code>OXCRAWL_TEST_RPC_SAMPLES=500</code> and <code>RUST_TEST_NOCAPTURE=1</code> for an
+isolated latency comparison. Each slot leg reports p50, p95 and p99 in
+microseconds for the durable page read and the complete resumed event stream.
+Run the baseline and candidate in alternating order against the same disposable
+PostgreSQL configuration. Add <code>OXCRAWL_TEST_RPC_LANES=4</code> to run up to four
+page reads and four event replays concurrently. The sample count is the total
+per operation and per slot leg. With one lane, reads and replays run sequentially.</p>
+<p>The same Gateway test binary can be passed to the Core
+<code>synchronous_page_executes_over_loopback_and_persists_once</code> fixture with
+disposable TiKV. The fixture sends an authenticated TCP request to Gateway's
+<code>/v1/pages</code> endpoint on a loopback Compio listener. The Gateway goes through
+local OXRP to Admit and its direct HTTP worker. The fixture verifies Markdown
+from a loopback origin and exactly one persisted page per request.
+Set <code>OXCRAWL_TEST_PAGE_SAMPLES=8</code>, <code>OXCRAWL_TEST_PAGE_LANES=4</code> and
+<code>RUST_TEST_NOCAPTURE=1</code> to report request throughput and p50, p95 and p99
+latency. Client concurrency ranges from 1 to 16. The worker uses up to four
+direct fetch slots. Set <code>OXCRAWL_TEST_PAGE_REUSE=1</code> to reuse Gateway HTTP
+connections. Each sample uses a distinct logical origin mapped to the same
+loopback server by the test transport. Set <code>OXCRAWL_TEST_PAGE_TENANTS</code> to
+spread requests among up to one tenant per client lane. Use a fresh
+disposable TiKV cluster for each run so persisted origin budgets and other
+test state do not leak between runs.
+The eight-request run is a smoke test. Longer runs must complete without
+timeouts before their tail percentiles can be used for a capacity comparison.
+For 120-request runs in the four-vCPU Ubuntu fixture, set
+<code>CORE_TEST_TIKV_MEMORY=2560m</code> and <code>CORE_TEST_TIKV_BLOCK_CACHE=128MiB</code>
+when invoking <code>scripts/test-regional-tikv.sh</code>. A lower TiKV container
+memory limit produced transport failures during this test.</p>
+<p>For an A/B run, use the same fixture and lockfiles in both builds. Save
+each test executable immediately after its build and verify that the baseline
+and candidate checksums differ before running the trials.
+Set <code>OXCRAWL_TEST_PAGE_WARMUP=8</code> in both runs to record the slowest of
+eight warmup requests separately from the measured sample window. Both
+windows must return valid Markdown and persist one page per request.
+Set <code>OXCRAWL_TEST_PAGE_REUSE=1</code> to allow Gateway HTTP connection reuse.
+The fixture counts distinct TCP peers during the measured window and checks
+that at least one connection was reused when the sample count exceeds the
+concurrency. The default mode checks for one connection per sample.</p>
+      </article>
+      <footer class="site">
+        <p>Apache-2.0. Source and releases are in <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. This site is the project documentation. The hosted product at oxcrawl.com is separate.</p>
+      </footer>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+  </script>
+</body>
+</html>

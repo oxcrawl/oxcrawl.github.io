@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>oxcrawl · oxcrawl</title>
+  <meta name="description" content="Documentation for the oxcrawl open-source crawler. Local and LAN installs.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="layout">
+    <nav class="nav" aria-label="Documentation"><a class="brand" href="/">oxcrawl</a>
+<p class="site">Documentation</p>
+<h2>Use</h2><ul><li><a href="/" aria-current="page">Install</a></li><li><a href="/lan/">LAN</a></li><li><a href="/architecture/">Architecture</a></li><li><a href="/mcp-clients/">MCP clients</a></li></ul>
+<h2>Project</h2><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/">Security</a></li><li><a href="/governance/">Governance</a></li><li><a href="/code-of-conduct/">Code of conduct</a></li><li><a href="/maintainers/">Maintainers</a></li><li><a href="/adopters/">Adopters</a></li><li><a href="/roadmap/">Roadmap</a></li><li><a href="/cncf/">CNCF draft</a></li></ul>
+<h2>Reference</h2><ul><li><a href="/crawling-semantics/">Crawling semantics</a></li><li><a href="/content-quality/">Content quality</a></li><li><a href="/rendered-text/">Rendered text</a></li><li><a href="/request-signing/">Request signing</a></li><li><a href="/io-migration/">I/O migration</a></li><li><a href="/local-admit-rpc/">Local admit RPC</a></li><li><a href="/native-source/">Native source</a></li><li><a href="/crawler-policy/">Crawler policy</a></li></ul></nav>
+    <main class="content" id="content">
+      <article>
+<h1 id="oxcrawl">oxcrawl</h1>
+<p>Open-source crawler for one machine or a Linux host on the LAN. <code>oxcrawl-local</code> fetches public pages and returns Markdown. It does not need an account, an API key, TiKV, or object storage. Runtime files stay on the local disk.</p>
+<p>Documentation is published at <a href="https://oxcrawl.github.io/">oxcrawl.github.io</a>. Source and releases are published from <a href="https://github.com/oxcrawl/core">github.com/oxcrawl/core</a>. The hosted site at oxcrawl.com is a separate product and is not these docs.</p>
+<h2 id="install">Install</h2>
+<p>The <code>0.0.1</code> archives are attached to the <a href="https://github.com/oxcrawl/core/releases/tag/v0.0.1">GitHub Release</a>. The installer downloads the archive for this machine. Pass <code>--client</code> to register one tool: <code>cursor</code>, <code>claude</code>, <code>claude-desktop</code>, <code>codex</code>, <code>vscode</code>, <code>windsurf</code>, <code>gemini</code>, <code>cline</code>, or <code>dsh</code>. Without <code>--client</code> the script only installs the binary.</p>
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/oxcrawl/core/v0.0.1/scripts/install-local.sh | sh -s -- --client cursor
+curl -fsSL https://raw.githubusercontent.com/oxcrawl/core/v0.0.1/scripts/install-local.sh | sh -s -- https://example.com
+</code></pre>
+<pre><code class="language-powershell">iex &quot;&amp; { $(irm https://raw.githubusercontent.com/oxcrawl/core/v0.0.1/scripts/install-local.ps1) } --client cursor&quot;
+</code></pre>
+<p>The scripts in the repository are <a href="https://github.com/oxcrawl/core/blob/main/scripts/install-local.sh">scripts/install-local.sh</a> and <a href="https://github.com/oxcrawl/core/blob/main/scripts/install-local.ps1">scripts/install-local.ps1</a>. Archives are built by <a href="https://github.com/oxcrawl/core/blob/main/scripts/package-oxcrawl-local.sh">scripts/package-oxcrawl-local.sh</a> and named <code>oxcrawl-local-&lt;version&gt;-&lt;os&gt;-&lt;arch&gt;.tar.gz</code>. The <code>0.0.1</code> set is <code>linux-x86_64</code>, <code>darwin-x86_64</code>, <code>darwin-aarch64</code>, <code>windows-x86_64</code>, and <code>windows-aarch64</code>. Windows archives contain <code>oxcrawl-local.exe</code>.</p>
+<p><code>oxcrawl-local fetch URL</code> prints Markdown. <code>oxcrawl-local fetch --json URL</code> prints a JSON array of one page. Several URLs in one command run together and print a JSON array. On Unix the first fetch starts a background crawler and later commands reuse it until it has been idle for 10 minutes. <code>oxcrawl-local status</code> prints the version, socket, pid, and I/O backend. <code>oxcrawl-local stop</code> stops that crawler. With no arguments the binary speaks MCP on stdio. Client snippets are in <a href="/mcp-clients/">MCP clients</a>.</p>
+<p><code>oxcrawl-local --listen 127.0.0.1:8765</code> serves Streamable HTTP on <code>/mcp</code> with no token. A non-loopback address requires <code>--token</code> or <code>OXCRAWL_LOCAL_TOKEN</code>. That value is a shared secret for the process, not an account.</p>
+<p>Build from this tree when you want the binary without a release:</p>
+<pre><code class="language-bash">cargo build --locked --release -p oxcrawl-local
+./target/release/oxcrawl-local fetch https://example.com
+</code></pre>
+<p>Linux uses io_uring when the kernel allows a ring, and the polling driver otherwise. macOS uses kqueue. Windows uses IOCP. <code>oxcrawl-local status</code> reports <code>io: io_uring</code>, <code>io: polling</code>, <code>io: kqueue</code>, or <code>io: iocp</code>. Local and LAN fetches do not check robots.txt, do not apply a per-host rate, and are not signed. <code>fetch_mode=browser</code> launches a local Chrome, Edge, or Chromium.</p>
+<h2 id="lan">LAN</h2>
+<p>Pull the image and mount a local directory. The container writes its runtime socket and browser profile under <code>/var/lib/oxcrawl</code>. It does not use S3.</p>
+<pre><code class="language-bash">docker run --rm -p 8765:8765 \
+  -e OXCRAWL_LOCAL_TOKEN=local-secret \
+  -v oxcrawl-local:/var/lib/oxcrawl \
+  --shm-size=1g --memory=3g \
+  ghcr.io/oxcrawl/oxcrawl-local:0.0.1
+</code></pre>
+<p>Docker Compose, Helm, and a from-source build are in <a href="/lan/">LAN deployment</a>. Point an MCP client at <code>http://&lt;host&gt;:8765/mcp</code> and send the token as <code>Authorization: Bearer &lt;token&gt;</code> or <code>x-oxcrawl-local-token</code>.</p>
+<h2 id="architecture">Architecture</h2>
+<div class="mermaid">
+flowchart LR
+  tool[&quot;AI tool&quot;] --&gt; local[&quot;oxcrawl-local&quot;]
+  local --&gt; files[&quot;Local directory&quot;]
+  local --&gt; chromium[&quot;Chromium&quot;]
+  local --&gt; site[&quot;Publisher site&quot;]
+  chromium --&gt; site
+</div>
+
+<p>One process fetches the page, writes its socket and browser profile on the local disk, and returns Markdown. A LAN host runs that same binary in the image above. Component boundaries are in the <a href="/architecture/">architecture guide</a>.</p>
+<h2 id="contributing">Contributing</h2>
+<pre><code class="language-bash">bash scripts/check-core.sh
+</code></pre>
+<p>The <a href="/contributing/">contributor guide</a> covers the local setup and the pull request checks. Governance is in <a href="/governance/">GOVERNANCE.md</a>. Report vulnerabilities as described in <a href="/security/">SECURITY.md</a>.</p>
+<h2 id="license">License</h2>
+<p>oxcrawl is licensed under the <a href="https://github.com/oxcrawl/core/blob/main/LICENSE">Apache License 2.0</a> (<code>Apache-2.0</code>). See <a href="https://github.com/oxcrawl/core/blob/main/NOTICE">NOTICE</a>. Third-party components retain their respective licenses. See the <a href="https://github.com/oxcrawl/core/blob/main/THIRD_PARTY_NOTICES.md">notices for bundled files</a>. The vendored <code>third_party/pdftotext-rs</code> tree keeps its own Apache-2.0 license and upstream notices.</p>
+      </article>
+      <footer class="site">
+        <p>Apache-2.0. Source and releases are in <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. This site is the project documentation. The hosted product at oxcrawl.com is separate.</p>
+      </footer>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+  </script>
+</body>
+</html>

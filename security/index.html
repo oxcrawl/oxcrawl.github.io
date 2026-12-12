@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security · oxcrawl</title>
+  <meta name="description" content="Documentation for the oxcrawl open-source crawler. Local and LAN installs.">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="layout">
+    <nav class="nav" aria-label="Documentation"><a class="brand" href="/">oxcrawl</a>
+<p class="site">Documentation</p>
+<h2>Use</h2><ul><li><a href="/">Install</a></li><li><a href="/lan/">LAN</a></li><li><a href="/architecture/">Architecture</a></li><li><a href="/mcp-clients/">MCP clients</a></li></ul>
+<h2>Project</h2><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/" aria-current="page">Security</a></li><li><a href="/governance/">Governance</a></li><li><a href="/code-of-conduct/">Code of conduct</a></li><li><a href="/maintainers/">Maintainers</a></li><li><a href="/adopters/">Adopters</a></li><li><a href="/roadmap/">Roadmap</a></li><li><a href="/cncf/">CNCF draft</a></li></ul>
+<h2>Reference</h2><ul><li><a href="/crawling-semantics/">Crawling semantics</a></li><li><a href="/content-quality/">Content quality</a></li><li><a href="/rendered-text/">Rendered text</a></li><li><a href="/request-signing/">Request signing</a></li><li><a href="/io-migration/">I/O migration</a></li><li><a href="/local-admit-rpc/">Local admit RPC</a></li><li><a href="/native-source/">Native source</a></li><li><a href="/crawler-policy/">Crawler policy</a></li></ul></nav>
+    <main class="content" id="content">
+      <article>
+<h1 id="security">Security</h1>
+<p>Report a vulnerability in private. A public issue is the wrong place for an
+unfixed security problem.</p>
+<h2 id="contact">Contact</h2>
+<p>Report a vulnerability through GitHub private vulnerability reporting on this
+repository. Until that channel is enabled, email <code>support@oxcrawl.com</code> and start
+the subject with <code>security:</code>.</p>
+<p><code>support@oxcrawl.com</code> is the security contact. Do not send vulnerability
+details to a public issue or list until the maintainers have acknowledged the
+report. See <a href="/contributing/">CONTRIBUTING.md</a> and <a href="/maintainers/">MAINTAINERS.md</a>.</p>
+<h2 id="scope">Scope</h2>
+<p>Reports should cover <code>oxcrawl-local</code>, the LAN image, and the installers in
+this repository. Chromium follows its own reporting process.</p>
+<h2 id="response">Response</h2>
+<p>Maintainers acknowledge a report and work on a fix. Credit is given when the
+reporter wants it. There is no bug-bounty program.</p>
+      </article>
+      <footer class="site">
+        <p>Apache-2.0. Source and releases are in <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. This site is the project documentation. The hosted product at oxcrawl.com is separate.</p>
+      </footer>
+    </main>
+  </div>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+  </script>
+</body>
+</html>
