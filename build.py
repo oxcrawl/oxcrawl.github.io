@@ -104,6 +104,8 @@ def render(source: str, url: str, title: str, body: str) -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(page_title)}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/favicon.svg">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
@@ -149,6 +151,7 @@ def build(output: Path) -> None:
     assets = output / "assets"
     assets.mkdir()
     shutil.copyfile(ROOT / "assets" / "site.css", assets / "site.css")
+    shutil.copyfile(ROOT / "favicon.svg", output / "favicon.svg")
     (output / "404.html").write_text(render("", "/404.html", "Page not found", "<h1>Page not found</h1><p>That page is not in this documentation set. Start at the <a href=\"/\">install page</a>.</p>"))
     (output / ".nojekyll").write_text("")
 

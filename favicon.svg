@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <style>
+    :root{--brand-ink:#242825;--brand-red:#c7353d}
+    @media(prefers-color-scheme:dark){:root{--brand-ink:#f7f8f5}}
+  </style>
+  <g transform="translate(50 50) scale(.8272 .94) rotate(-15) translate(-50 -50)">
+    <path d="M38 43C66 39 82 30 92 9C85 38 70 47 51 50L38 56L51 58L42 69L10 88L35 60H24Z" fill="var(--brand-ink)"/>
+    <path d="M58 54C73 53 82 49 92 34C85 55 76 58 66 60L49 69Z" fill="var(--brand-red)"/>
+  </g>
+</svg>
