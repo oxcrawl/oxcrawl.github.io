@@ -151,7 +151,11 @@ article th, article td {
   padding: 0.8rem;
   overflow-x: auto;
   border-radius: 0.4rem;
-  font: 0.8rem/1.4 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
 }
 
 footer.site {

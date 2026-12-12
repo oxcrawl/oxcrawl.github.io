@@ -82,16 +82,16 @@ def navigation(current: str) -> str:
     for source, url, title, group in PAGES:
         current_attr = " aria-current=\"page\"" if source == current else ""
         groups.setdefault(group, []).append(
-            f'<a href="{html.escape(url)}"{current_attr}>{html.escape(title)}</a>'
+            f'<li><a href="{html.escape(url)}"{current_attr}>{html.escape(title)}</a></li>'
         )
     for url, title, group in EXTERNAL:
         groups.setdefault(group, []).append(
-            f'<a href="{html.escape(url)}">{html.escape(title)}</a>'
+            f'<li><a href="{html.escape(url)}">{html.escape(title)}</a></li>'
         )
     parts = []
     for group, links in groups.items():
         parts.append(
-            f'<section><h2>{html.escape(group)}</h2>{"".join(links)}</section>'
+            f"<h2>{html.escape(group)}</h2><ul>{''.join(links)}</ul>"
         )
     return "".join(parts)
 
@@ -108,21 +108,21 @@ def render(source: str, url: str, title: str, body: str) -> str:
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
-  <header class="site-header">
-    <a class="mark" href="/">oxcrawl</a>
-    <p>Open-source crawler for one machine or a Linux host on the LAN.</p>
-  </header>
   <div class="layout">
-    <nav class="site-nav" aria-label="Documentation">
+    <nav class="nav" aria-label="Documentation">
+      <a class="brand" href="/">oxcrawl</a>
+      <p class="site">Open-source crawler for one machine or a Linux host on the LAN.</p>
       {navigation(source)}
     </nav>
-    <main id="content">
-      {body}
+    <main class="content" id="content">
+      <article>
+        {body}
+      </article>
+      <footer class="site">
+        <p>Apache-2.0. Documentation is <a href="https://github.com/oxcrawl/oxcrawl.github.io">oxcrawl/oxcrawl.github.io</a>. The crawler is <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. <a href="https://oxcrawl.com/">oxcrawl.com</a> is a separate hosted service.</p>
+      </footer>
     </main>
   </div>
-  <footer>
-    <p>Apache-2.0. Documentation is <a href="https://github.com/oxcrawl/oxcrawl.github.io">oxcrawl/oxcrawl.github.io</a>. The crawler is <a href="https://github.com/oxcrawl/core">oxcrawl/core</a>. <a href="https://oxcrawl.com/">oxcrawl.com</a> is a separate hosted service.</p>
-  </footer>
   <script type="module">
     import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
     mermaid.initialize({{ startOnLoad: true, securityLevel: "strict" }});
